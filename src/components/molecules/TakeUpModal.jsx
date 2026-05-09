@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, CheckCircle, Loader2 } from 'lucide-react';
+import { api } from '../../services/api';
 
 export function TakeUpModal({ needCard, incidentName, onClose, onSuccess }) {
   const [step, setStep] = useState('form'); // 'form' | 'submitting' | 'confirmed'
@@ -17,23 +18,32 @@ export function TakeUpModal({ needCard, incidentName, onClose, onSuccess }) {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!validate()) return;
 
     setStep('submitting');
     
-    // Simulate API submission delay (1.2s)
-    setTimeout(() => {
+    const res = await api.takeUpNeedCard(
+      needCard.id,
+      formData.name,
+      formData.phone,
+      formData.email
+    );
+
+    if (!res.error) {
       const ref = `ReliefGrid-${Math.floor(100000 + Math.random() * 900000)}`;
       setReference(ref);
       setStep('confirmed');
       
-      // Call onSuccess with the updated card state optimally
       if (onSuccess) {
         onSuccess({ ...needCard, done_by: formData.name });
       }
-    }, 1200);
+    } else {
+      // In a real app, handle error state here
+      console.error(res.error);
+      setStep('form');
+    }
   };
 
   const backdropVariants = {
